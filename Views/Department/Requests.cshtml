@@ -18,7 +18,7 @@
         <a asp-action="Create" class="dr-primary">New request <span aria-hidden="true">＋</span></a>
     </header>
 
-    <form method="get" asp-action="Requests" class="dr-filters workspace-search-card">
+    <form method="get" data-filter-on-change asp-action="Requests" class="dr-filters workspace-search-card">
         <h2 class="workspace-search-title">Find a request</h2>
             <div class="dr-filter-search">
                 <label for="request-query" class="form-label">Title or request number</label>
@@ -42,7 +42,7 @@
                 </select>
             </div>
             <div class="dr-filter-actions">
-                <button type="submit" class="dr-primary">Apply filters</button>
+                <button type="submit" class="dr-primary">Search</button>
                 @if (filtered)
                 {
                     <a asp-action="Requests" class="btn dr-secondary-btn">Clear</a>

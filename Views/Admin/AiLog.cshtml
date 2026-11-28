@@ -43,7 +43,7 @@
     <div><span>Expected format</span><strong>@Percent(Model.Summary.ConformRate)</strong><small>answers that matched the requested structure</small></div>
 </section>
 
-<form asp-action="AiLog" method="get" class="admin-record-filters workspace-search-card row g-3" aria-label="Filter the AI log">
+<form asp-action="AiLog" method="get" data-filter-on-change class="admin-record-filters workspace-search-card row g-3" aria-label="Filter the AI log">
     <h2 class="workspace-search-title">Filter requests</h2>
     <div class="col-12 col-lg-3">
         <label for="ai-log-search" class="form-label">User</label>
@@ -88,7 +88,6 @@
         <input id="ai-log-to" name="to" type="date" value="@Model.To?.ToString("yyyy-MM-dd")" class="form-control" />
     </div>
     <div class="col-12 col-lg-auto d-flex align-items-end gap-2">
-        <button type="submit" class="btn btn-outline-primary">Apply filters</button>
         <a asp-action="AiLog" class="btn btn-link">Clear</a>
     </div>
 </form>

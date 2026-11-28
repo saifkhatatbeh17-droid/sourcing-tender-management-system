@@ -51,6 +51,7 @@
                     <p class="sl-panel-sub">Found @(Model.OffersChecked > 0 ? $"in {Model.OffersChecked} offers across {Model.TendersChecked} tenders" : $"across the {Model.TendersChecked} tenders in your workspace").</p>
                 </div>
                 <div class="sl-filters" role="group" aria-label="Show pairs by signal strength">
+                    <button type="button" class="ai-intel-btn is-surface" data-sl-clear>Clear filters</button>
                     <button type="button" class="sl-filter" data-sl-level="" aria-pressed="true">All <span>@Model.Links.Count</span></button>
                     <button type="button" class="sl-filter is-high" data-sl-level="high" aria-pressed="false">High risk <span>@highCount</span></button>
                     <button type="button" class="sl-filter is-medium" data-sl-level="medium" aria-pressed="false">Worth checking <span>@(Model.Links.Count - highCount)</span></button>

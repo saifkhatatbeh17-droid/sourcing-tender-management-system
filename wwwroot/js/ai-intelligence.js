@@ -529,7 +529,7 @@
         if (keepPage) tenderPager.render(); else tenderPager.setPage(1);
         const filtered = Boolean(q || st);
         if (tenderEmpty) tenderEmpty.hidden = shown > 0 || tenderRows.length === 0;
-        if (tenderClear) tenderClear.hidden = !filtered;
+        if (tenderClear) tenderClear.disabled = !filtered;
         tenderStatusFilter?.classList.toggle("is-active", Boolean(st));
         if (tenderCount) {
             tenderCount.textContent = filtered
@@ -884,6 +884,13 @@
         sorted.forEach(tr => supplierTable.insertBefore(tr, supplierEmpty || null));
         store.set("supplierSort", key);
     }
+    root.querySelector("[data-supplier-clear]")?.addEventListener("click", () => {
+        supplierSearch.value = "";
+        supplierSort.selectedIndex = 0;
+        sortSuppliers();
+        filterSuppliers();
+        supplierSearch.focus();
+    });
     supplierSearch?.addEventListener("input", filterSuppliers);
     supplierSort?.addEventListener("change", () => { sortSuppliers(); supplierPager.setPage(1); });
     if (supplierSort) {

@@ -38,7 +38,7 @@
 </section>
 <section class="workspace-section so-selector-panel">
 
-    <form asp-action="Evaluations" method="get" class="row g-3 align-items-end so-filter-form">
+    <form asp-action="Evaluations" method="get" data-filter-on-change class="row g-3 align-items-end so-filter-form">
         <div class="col-md-8">
             <label for="tenderId" class="form-label">Tender</label>
             <select id="tenderId" name="tenderId" class="form-select">
@@ -49,7 +49,6 @@
                 }
             </select>
         </div>
-        <div class="col-md-4"><button type="submit" class="btn btn-primary" disabled="@(tenders.Count == 0)">View progress</button></div>
     </form>
 </section>
 

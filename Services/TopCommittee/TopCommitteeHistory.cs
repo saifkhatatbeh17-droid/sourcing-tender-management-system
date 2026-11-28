@@ -21,7 +21,8 @@ public sealed class TopCommitteeHistory(ApplicationDbContext db, TopCommitteeAcc
         if (!string.IsNullOrWhiteSpace(filter.Search))
         {
             var search = filter.Search.Trim();
-            query = query.Where(v => v.Tender.Title.Contains(search));
+            var tenderNumber = int.TryParse(search.TrimStart('#').TrimStart(), out var number) ? number : 0;
+            query = query.Where(v => v.Tender.Title.Contains(search) || (tenderNumber > 0 && v.TenderId == tenderNumber));
         }
         if (!string.IsNullOrEmpty(filter.Status)) query = query.Where(v => v.Tender.Status == filter.Status);
         if (!string.IsNullOrEmpty(filter.Decision)) query = query.Where(v => v.Decision == filter.Decision);

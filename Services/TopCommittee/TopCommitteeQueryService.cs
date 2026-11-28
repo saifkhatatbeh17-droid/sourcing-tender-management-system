@@ -53,9 +53,13 @@ public sealed class TopCommitteeQueryService(ApplicationDbContext db, TopCommitt
         if (status == "AwaitingCommitteeDecision") query = query.Where(t => !t.AwardedBidId.HasValue &&
             !t.TenderApprovals.Any(a => a.Stage == "Top" && a.Decision == "Rejected"));
         var search = filter.Search?.Trim();
-        if (!string.IsNullOrEmpty(search)) query = query.Where(t => t.Title.Contains(search) ||
-            t.EvaluationReport != null && t.EvaluationReport.Bid != null &&
-                t.EvaluationReport.Bid.Invitation.SupplierProfile.CompanyName.Contains(search));
+        if (!string.IsNullOrEmpty(search))
+        {
+            var tenderNumber = int.TryParse(search.TrimStart('#').TrimStart(), out var number) ? number : 0;
+            query = query.Where(t => t.Title.Contains(search) || (tenderNumber > 0 && t.TenderId == tenderNumber)
+                || (t.EvaluationReport != null && t.EvaluationReport.Bid != null
+                    && t.EvaluationReport.Bid.Invitation.SupplierProfile.CompanyName.Contains(search)));
+        }
         if (filter.FromDate is { } from)
         {
             var start = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);

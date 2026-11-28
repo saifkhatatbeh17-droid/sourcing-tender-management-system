@@ -9,7 +9,7 @@
     <div><h1>Contact messages</h1><p>Read messages sent through the Contact Us form.</p></div>
 </header>
 
-<form asp-action="ContactMessages" method="get" class="row g-3 align-items-end workspace-search-card">
+<form asp-action="ContactMessages" method="get" data-filter-on-change class="row g-3 align-items-end workspace-search-card">
     <h2 class="workspace-search-title">Find a message</h2>
         <div class="col-12 col-md">
             <label class="form-label" for="contact-search">Search messages</label>
@@ -24,7 +24,6 @@
             </select>
         </div>
         <div class="col-12 col-md-auto d-flex flex-wrap gap-2">
-            <button class="btn btn-primary" type="submit">Apply filters</button>
             @if (hasFilters) { <a class="btn btn-outline-primary" asp-action="ContactMessages">Clear filters</a> }
         </div>
     </form>

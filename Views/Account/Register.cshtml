@@ -58,7 +58,7 @@
                             <partial name="_ProcurementCategoryFields" model='((ProcurementCategoryInput)Model, "Supplier", "Supply category")' />
                             <div class="registration-field">
                                 <label asp-for="RegistrationNumber">Company registration number <b>*</b></label>
-                                <input asp-for="RegistrationNumber" class="form-control" placeholder="e.g. 200123456" autocomplete="off" maxlength="30" />
+                                <input asp-for="RegistrationNumber" class="form-control" inputmode="numeric" placeholder="e.g. 200123456" autocomplete="off" maxlength="30" />
                                 <span asp-validation-for="RegistrationNumber" class="field-error"></span>
                             </div>
                             <div class="registration-field">

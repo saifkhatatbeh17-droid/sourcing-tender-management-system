@@ -81,6 +81,24 @@ public sealed class ReportExport
             data.Range(1, 1, Math.Max(1, result.Table.Rows.Count + 1), columns.Count).Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
             data.Columns(1, columns.Count).Style.Alignment.WrapText = true;
         }
+        if (result.Table.Rows.Count == 0)
+            data.Cell(columns.Count == 0 ? 1 : 2, 1).Value = "No matching records.";
+        else if (columns.Count > 0)
+        {
+            data.Range(1, 1, result.Table.Rows.Count + 1, columns.Count).SetAutoFilter();
+            for (var index = 0; index < result.Table.Rows.Count; index++)
+            {
+                var cells = result.Table.Rows[index].Cells;
+                var lines = 1;
+                for (var column = 0; column < Math.Min(columns.Count, cells.Count); column++)
+                {
+                    var width = Math.Max(1, (int)(data.Column(column + 1).Width * 0.85));
+                    var wrappedLines = cells[column].Split('\n').Sum(line => Math.Max(1, (line.Length + width - 1) / width));
+                    lines = Math.Max(lines, wrappedLines);
+                }
+                if (lines > 1) data.Row(index + 2).Height = Math.Min(409, 15 * lines);
+            }
+        }
         data.SheetView.FreezeRows(1);
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);
@@ -171,7 +189,14 @@ public sealed class ReportExport
         var digits = value.Where(char.IsDigit).ToArray();
         if (digits.Length <= 15 && Regex.IsMatch(value, @"\A-?(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d+)?\z") &&
             decimal.TryParse(value, NumberStyles.Number, CultureInfo.InvariantCulture, out var number))
+        {
             cell.Value = number;
+            var decimalSeparator = value.IndexOf('.');
+            var wholeFormat = value.Contains(',') ? "#,##0" : "0";
+            cell.Style.NumberFormat.Format = decimalSeparator < 0
+                ? wholeFormat
+                : wholeFormat + "." + new string('0', value.Length - decimalSeparator - 1);
+        }
         else
             cell.Value = value; // Assign text, never a spreadsheet formula.
     }

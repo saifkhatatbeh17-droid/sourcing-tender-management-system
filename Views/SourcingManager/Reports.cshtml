@@ -10,7 +10,7 @@
 
 <div class="manager-shell manager-refresh mr-reports-page">
     <header class="mr-heading"><div><h1>Reports &amp; decisions</h1><p>Review your recorded decisions, comments and tender outcomes.</p></div><span class="mr-count">@Model.Decisions.Count records</span></header>
-    <form class="mr-filters workspace-search-card" method="get" asp-action="Reports">
+    <form class="mr-filters workspace-search-card" method="get" data-filter-on-change asp-action="Reports">
         <h2 class="workspace-search-title">Find a report</h2>
             <div class="col-sm-5">
                 <label for="search" class="form-label">Tender title</label>
@@ -37,7 +37,6 @@
             </div>
             <div class="col-sm-auto">
                 <div class="mr-actions">
-                    <button type="submit" class="btn btn-primary">Apply filters</button>
                     @if (!string.IsNullOrWhiteSpace(Model.Search) || !string.IsNullOrWhiteSpace(Model.Decision))
                     {
                         <a class="btn btn-outline-primary" asp-action="Reports">Clear filters</a>

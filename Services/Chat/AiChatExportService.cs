@@ -1102,9 +1102,10 @@ public sealed partial class AiChatExportService(
                 continue;
             }
 
-            var colCount = Math.Min(tbl.Headers.Length, 10);
+            var colCount = tbl.Headers.Length;
             var headers = tbl.Headers.Take(colCount).ToArray();
-            var widths = CalculateColumnWidths(headers, tbl.Rows, colCount, 26.7);
+            if (colCount > 10) section.PageSetup.PageFormat = MigraDoc.DocumentObjectModel.PageFormat.A3;
+            var widths = CalculateColumnWidths(headers, tbl.Rows, colCount, colCount > 10 ? 39 : 26.7);
             var pdfTable = TopCommitteeReportExport.Table(section, headers, widths);
 
             foreach (var r in tbl.Rows)
@@ -1213,6 +1214,7 @@ public sealed partial class AiChatExportService(
                     .Max();
                 ws.Column(c).Width = Math.Clamp(maxLen + 5, 14, 48);
             }
+            ws.Rows(1, rIdx - 1).AdjustToContents(1, tbl.Headers.Length);
         }
 
         using var ms = new MemoryStream();

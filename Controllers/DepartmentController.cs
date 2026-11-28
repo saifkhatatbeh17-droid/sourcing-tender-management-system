@@ -34,7 +34,11 @@ public class DepartmentController(ApplicationDbContext db, UserManager<Applicati
         if (!string.IsNullOrWhiteSpace(q))
         {
             q = q.Trim();
-            requests = requests.Where(r => r.Title.Contains(q) || r.PurchaseRequestId.ToString() == q);
+            var reference = q.StartsWith('#') ? q[1..].TrimStart() : q;
+            requests = int.TryParse(reference, System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var requestId)
+                ? requests.Where(r => r.Title.Contains(q) || r.PurchaseRequestId == requestId)
+                : requests.Where(r => r.Title.Contains(q));
         }
         if (!string.IsNullOrWhiteSpace(status)) requests = DepartmentRequestProgress.Filter(requests, status);
         ViewBag.Query = q;

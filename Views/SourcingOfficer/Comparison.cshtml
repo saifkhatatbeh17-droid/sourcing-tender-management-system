@@ -28,7 +28,7 @@
 </section>
 <section class="workspace-section so-selector-panel">
 
-    <form asp-action="Comparison" method="get" class="row g-3 align-items-end so-filter-form">
+    <form asp-action="Comparison" method="get" data-filter-on-change class="row g-3 align-items-end so-filter-form">
         <div class="col-md-8">
             <label for="tenderId" class="form-label">Tender</label>
             <select id="tenderId" name="tenderId" class="form-select">
@@ -42,7 +42,6 @@
                 }
             </select>
         </div>
-        <div class="col-md-4"><button type="submit" class="btn btn-primary" disabled="@(tenders.Count == 0)">View comparison</button></div>
     </form>
 </section>
 

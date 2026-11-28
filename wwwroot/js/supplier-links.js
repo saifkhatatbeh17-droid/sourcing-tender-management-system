@@ -139,6 +139,11 @@
     };
 
     root.addEventListener("click", e => {
+        if (e.target.closest("[data-sl-clear]")) {
+            levelButtons.find(button => button.dataset.slLevel === "")?.click();
+            if (location.hash !== "#links") location.hash = "#links";
+            return;
+        }
         const opener = e.target.closest("[data-sl-open]");
         if (opener) return goPair(opener.dataset.slOpen);
         if (e.target.closest("[data-sl-back]")) {

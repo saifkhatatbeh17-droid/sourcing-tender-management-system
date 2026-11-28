@@ -2,7 +2,7 @@
 @using System.Globalization
 @using SourcingTenderManagement.Models.Reports
 @model ReportPageModel
-    <form action="@Model.ReportPath" method="get" class="rpt-panel rpt-filters" aria-labelledby="report-filters-title">
+    <form action="@Model.ReportPath" method="get" data-filter-on-change class="rpt-panel rpt-filters" aria-labelledby="report-filters-title">
         <h2 id="report-filters-title">@(Model.Report.Filters.Count > 0 ? "Filter and export" : "Export report")</h2>
         @if (Model.Query.Drill != null) { <input type="hidden" name="drill" value="@Model.Query.Drill" /> }
         <div class="rpt-filter-grid">
@@ -34,11 +34,11 @@
         </div>
         <div class="rpt-filter-footer">
             @if (Model.Report.Filters.Count > 0)
-            { <div class="rpt-actions"><button type="submit" class="btn btn-primary">Apply filters</button><a href="@Model.ReportPath" class="btn btn-outline-primary">Clear filters</a></div> }
+            { <div class="rpt-actions"><a href="@Model.ReportPath" class="btn btn-outline-primary">Clear filters</a></div> }
             <div class="rpt-actions rpt-export-actions" aria-label="Export current report">
                 <a href="@Model.ExportLink("pdf")" class="btn btn-outline-primary">Export PDF</a>
                 <a href="@Model.ExportLink("xlsx")" class="btn btn-outline-primary">Export Excel</a>
             </div>
         </div>
-        <p class="rpt-export-note">Exports use the applied filters and drill-down, with up to 5,000 records. Apply filter changes before exporting.</p>
+        <p class="rpt-export-note">Exports use the applied filters and drill-down, with up to 5,000 records.</p>
     </form>

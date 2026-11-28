@@ -21,14 +21,14 @@
 <div class="ci-layout">
 <aside class="ci-sidebar" aria-label="Conversations">
     <header><h2>Inbox <span class="ci-count">@Model.Count</span></h2></header>
-    <form method="get" asp-action="Index" class="ci-filters">
+    <form method="get" data-filter-on-change asp-action="Index" class="ci-filters">
         <input type="hidden" name="kind" value="@kind" /><input type="hidden" name="recordId" value="@recordId" />
         @if (composing) { <input type="hidden" name="compose" value="true" /> }
         <fieldset><legend class="visually-hidden">Conversation direction</legend>
         @foreach (var option in new[] { (Value: "", Label: "All"), (Value: "received", Label: "Received"), (Value: "sent", Label: "Sent") })
         { <label><input type="radio" name="direction" value="@option.Value" checked="@((ViewBag.Direction as string ?? "") == option.Value)" /><span>@option.Label</span></label> }
         </fieldset>
-        <div class="ci-status-filter"><label for="inbox-status" class="visually-hidden">Conversation status</label><select id="inbox-status" name="status"><option value="">All statuses</option>@foreach (var state in new[] { "Pending", "Answered", "Resolved" }) { <option selected="@(ViewBag.Status == state)">@state</option> }</select><button class="ci-filter-button">Apply</button></div>
+        <div class="ci-status-filter"><label for="inbox-status" class="visually-hidden">Conversation status</label><select id="inbox-status" name="status"><option value="">All statuses</option>@foreach (var state in new[] { "Pending", "Answered", "Resolved" }) { <option selected="@(ViewBag.Status == state)">@state</option> }</select><a class="ci-filter-clear" asp-action="Index" asp-route-kind="@kind" asp-route-recordId="@recordId" asp-route-compose="@(composing ? "true" : null)">Clear</a></div>
     </form>
     <nav class="ci-conversations" aria-label="Conversation list">
     @foreach (var item in Model)

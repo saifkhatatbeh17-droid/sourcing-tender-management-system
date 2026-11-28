@@ -66,11 +66,11 @@ public partial class SourcingOfficerController(ApplicationDbContext db) : Contro
 
         q = q?.Trim();
         if (!string.IsNullOrWhiteSpace(q))
-            requestQuery = requestQuery.Where(r => r.Title.Contains(q)
-                || r.Department.Name
-                .Contains(q)
-                || r.PurchaseRequestId
-                .ToString() == q);
+        {
+            var requestNumber = int.TryParse(q.TrimStart('#').TrimStart(), out var number) ? number : 0;
+            requestQuery = requestQuery.Where(r => r.Title.Contains(q) || r.Department.Name.Contains(q)
+                || (requestNumber > 0 && r.PurchaseRequestId == requestNumber));
+        }
         const int pageSize = 10;
         var total = await requestQuery.CountAsync();
         var pages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));

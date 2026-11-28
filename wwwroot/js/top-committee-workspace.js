@@ -21,6 +21,69 @@
     revealConversation();
     window.addEventListener('hashchange', revealConversation);
 })();
+/* Refresh the server-filtered queue without moving focus out of the search field. */
+(() => {
+    const form = document.querySelector('[data-pending-tender-search]');
+    if (!form) return;
+    const input = form.elements.namedItem('Search');
+    const results = document.querySelector('[data-pending-tender-results]');
+    const feedback = document.querySelector('[data-pending-tender-status]');
+    let timer;
+    let request;
+
+    function schedule(delay) {
+        clearTimeout(timer);
+        request?.abort();
+        results.setAttribute('aria-busy', 'true');
+        timer = setTimeout(refresh, delay);
+    }
+
+    async function refresh() {
+        const url = new URL(form.action);
+        const value = input.value.trim();
+        if (value) url.searchParams.set('Search', value);
+        const current = new AbortController();
+        request = current;
+        try {
+            const response = await fetch(url, { signal: current.signal });
+            if (current.signal.aborted) return;
+            if (response.redirected) {
+                window.location.assign(response.url);
+                return;
+            }
+            if (!response.ok) throw new Error('Search request failed');
+            const html = await response.text();
+            if (current.signal.aborted) return;
+            const page = new DOMParser().parseFromString(html, 'text/html');
+            const updated = page.querySelector('[data-pending-tender-results]');
+            if (!updated) throw new Error('Missing search results');
+            results.replaceChildren(...updated.childNodes);
+            results.open = true;
+            history.replaceState(history.state, '', url);
+            feedback.textContent = results.querySelector('.tc-decision-picker-count')?.textContent.trim() || 'Search results updated.';
+        } catch (error) {
+            if (!current.signal.aborted) feedback.textContent = 'Search could not refresh. Press Enter to try again.';
+        } finally {
+            if (!current.signal.aborted) results.removeAttribute('aria-busy');
+        }
+    }
+
+    input.addEventListener('input', event => {
+        if (!event.isComposing) schedule(250);
+    });
+    input.addEventListener('compositionend', () => schedule(250));
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        schedule(0);
+    });
+    form.querySelector('[data-pending-tender-clear]').addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        input.value = '';
+        input.focus();
+        schedule(0);
+    });
+})();
 /* Keep each review step separate while preserving deep links and server forms. */
 (() => {
     const review = document.querySelector('[data-tender-review]');

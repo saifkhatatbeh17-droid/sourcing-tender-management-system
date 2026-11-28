@@ -28,7 +28,7 @@ public class CreateUserViewModel
 public static class SupplierFieldRules
 {
     public const string CompanyName = @"^\s*(?=.*[A-Za-z؀-ۿ]).{2,200}\s*$";
-    public const string RegistrationNumber = @"^\s*[A-Za-z0-9٠-٩][A-Za-z0-9٠-٩ /\-]{2,29}\s*$";
+    public const string RegistrationNumber = @"[0-9\u0660-\u0669\u06F0-\u06F9]{3,30}";
     public const string TaxNumber = @"^\s*[0-9]{6,15}\s*$";
     public const string PersonName = @"^\s*[A-Za-zÀ-ɏ؀-ۿ][A-Za-zÀ-ɏ؀-ۿ .'\-]{1,149}\s*$";
     public const string Phone = @"^\s*\+?[0-9][0-9 ()\-]{6,19}\s*$";
@@ -44,8 +44,8 @@ public class SupplierCompanyViewModel : ProcurementCategoryInput
     public string CompanyName { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the commercial registration number.")]
-    [StringLength(100)]
-    [RegularExpression(SupplierFieldRules.RegistrationNumber, ErrorMessage = "Use 3–30 letters or digits; spaces, “/” and “-” are allowed.")]
+    [StringLength(30)]
+    [RegularExpression(SupplierFieldRules.RegistrationNumber, ErrorMessage = "Enter 3 to 30 digits with no spaces or punctuation.")]
     public string RegistrationNumber { get; set; } = "";
 
     // Required because every offer carries the fixed 16% sales tax (OfferTax).
