@@ -53,7 +53,7 @@
     var initialTenderJson = JsonSerializer.Serialize(Model.SelectedTenderReport, jsonOptions);
     var statusChartJson = JsonSerializer.Serialize(Model.StatusDistribution, jsonOptions);
     var maxCatVal = Model.CategoryBreakdown.Count > 0 ? Math.Max(1m, Model.CategoryBreakdown.Max(x => x.Value)) : 1m;
-    var tenderColumnCount = Model.CanViewSupplierPricing ? 9 : 7;
+    var tenderColumnCount = Model.CanViewSupplierPricing ? 11 : 9;
     var supplierLinks = ViewData["SupplierLinks"] as SourcingTenderManagement.Services.Integrity.SupplierLinkMap;
     var waiting = Model.Tenders.Where(t => IsWaiting(t.Status)).OrderBy(t => t.CreatedUtc).ToList();
     var noOffers = Model.Tenders.Where(t => t.SubmittedOffersCount == 0 && !IsWaiting(t.Status) && t.Status != "Awarded").ToList();
@@ -428,7 +428,9 @@
                             <th scope="col">Status</th>
                             <th scope="col">Category</th>
                             <th scope="col">Department</th>
-                            <th scope="col" title="Invited suppliers / offers received / compliant offers">Invited · offers · compliant</th>
+                            <th scope="col" class="ai-count-cell">Invited</th>
+                            <th scope="col" class="ai-count-cell">Offers</th>
+                            <th scope="col" class="ai-count-cell">Compliant</th>
                             @if (Model.CanViewSupplierPricing)
                             {
                                 <th scope="col">Price range</th>
@@ -454,9 +456,9 @@
                                     <td><span class="ai-intel-tag" data-tone="@StatusTone(row.Status)">@StatusText(row.Status)</span></td>
                                     <td>@row.Category</td>
                                     <td>@row.Department</td>
-                                    <td class="ai-tl-offers">
-                                        @row.InvitedCount · <span class="@(row.SubmittedOffersCount == 0 ? "ai-zero" : null)">@row.SubmittedOffersCount</span> · @row.CompliantOffersCount
-                                    </td>
+                                    <td class="ai-count-cell" data-label="Invited">@row.InvitedCount</td>
+                                    <td class="ai-count-cell" data-label="Offers"><span class="@(row.SubmittedOffersCount == 0 ? "ai-zero" : null)">@row.SubmittedOffersCount</span></td>
+                                    <td class="ai-count-cell" data-label="Compliant">@row.CompliantOffersCount</td>
                                     @if (Model.CanViewSupplierPricing)
                                     {
                                         <td>
@@ -561,7 +563,9 @@
                             <th scope="col">Supplier</th>
                             <th scope="col">Category</th>
                             <th scope="col">Account</th>
-                            <th scope="col" title="Invitations / offers submitted / compliant offers">Invited · offers · compliant</th>
+                            <th scope="col" class="ai-count-cell">Invited</th>
+                            <th scope="col" class="ai-count-cell">Offers</th>
+                            <th scope="col" class="ai-count-cell">Compliant</th>
                             <th scope="col">Participation</th>
                             <th scope="col">Compliance</th>
                             <th scope="col">Awards won (value)</th>
@@ -570,7 +574,7 @@
                     <tbody>
                         @if (Model.Suppliers.Count == 0)
                         {
-                            <tr><td colspan="7" class="ai-intel-empty-cell">No suppliers recorded in scope.</td></tr>
+                            <tr><td colspan="9" class="ai-intel-empty-cell">No suppliers recorded in scope.</td></tr>
                         }
                         else
                         {
@@ -590,14 +594,16 @@
                                     </td>
                                     <td>@s.Category</td>
                                     <td><span class="ai-intel-tag" data-tone="@(s.Status == "Approved" ? "done" : "closed")">@s.Status</span></td>
-                                    <td class="ai-nowrap">@s.InvitationsCount · @s.SubmittedBidsCount · @s.CompliantBidsCount</td>
+                                    <td class="ai-count-cell" data-label="Invited">@s.InvitationsCount</td>
+                                    <td class="ai-count-cell" data-label="Offers">@s.SubmittedBidsCount</td>
+                                    <td class="ai-count-cell" data-label="Compliant">@s.CompliantBidsCount</td>
                                     <td><span class="ai-meter" style="--v:@Math.Clamp(s.ParticipationRatePercent, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture)"><span></span></span> @s.ParticipationRatePercent.ToString("0.#")%</td>
                                     <td><span class="ai-meter is-compliance" style="--v:@Math.Clamp(s.ComplianceRatePercent, 0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture)"><span></span></span> @s.ComplianceRatePercent.ToString("0.#")%</td>
                                     <td><strong>@s.AwardedCount</strong>@if (s.AwardedCount > 0) { <span class="ai-intel-won-value">@s.AwardedValue.ToString("N2") JOD</span> }</td>
                                 </tr>
                             }
                             <tr data-supplier-empty hidden>
-                                <td colspan="7" class="ai-intel-empty-cell">No suppliers match your search.</td>
+                                <td colspan="9" class="ai-intel-empty-cell">No suppliers match your search.</td>
                             </tr>
                         }
                     </tbody>

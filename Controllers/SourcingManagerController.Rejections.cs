@@ -191,6 +191,7 @@ namespace SourcingTenderManagement.Controllers
             {
                 return Conflict("This rejection is unavailable, already forwarded, or its responsible officer is inactive.");
             }
+            TempData["ActionSuccess"] = $"Rejection for tender #{id} was forwarded to the Sourcing Officer.";
             return RedirectToAction(nameof(Submissions), new { rejectedTenderId = id, showRejections = true });
         }
 

@@ -31,7 +31,7 @@
  {
   var needsReplacement = pendingReplacements.Contains(item.TenderId);
   var label = needsReplacement ? "Replacement tender needed" : SourcingTenderManagement.Models.CommitteeEvaluationPage.StatusLabel(item.Status);
-  <div class="tb-choice-row"><a class="tb-choice" asp-action="Offers" asp-route-tenderId="@item.TenderId" aria-current="@(item.TenderId == selected.TenderId ? "page" : null)" data-search="@($"{item.TenderId} {item.Title} {label}")"><span><small>Tender #@item.TenderId</small><strong>@item.Title</strong></span><span class="so-status-badge" data-status="@(needsReplacement ? "Rejected" : item.Status)">@label</span><span aria-hidden="true">@(item.TenderId == selected.TenderId ? "✓" : "→")</span></a>
+  <div class="tb-choice-row"><a class="tb-choice" asp-action="Offers" asp-route-id="" asp-route-tenderId="@item.TenderId" aria-current="@(item.TenderId == selected.TenderId ? "page" : null)" data-search="@($"{item.TenderId} {item.Title} {label}")"><span><small>Tender #@item.TenderId</small><strong>@item.Title</strong></span><span class="so-status-badge" data-status="@(needsReplacement ? "Rejected" : item.Status)">@label</span><span aria-hidden="true">@(item.TenderId == selected.TenderId ? "✓" : "→")</span></a>
   </div>
  }
  </nav><p class="tb-no-results" hidden>No matching tenders. Try another title or number.</p></div>

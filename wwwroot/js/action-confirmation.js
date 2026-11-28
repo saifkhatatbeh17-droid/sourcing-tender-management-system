@@ -78,6 +78,7 @@
                 : describe('Decline this invitation?', 'Your company will be recorded as declining this invitation.', 'Decline invitation', true);
         }
         if (controller === 'sourcingmanager') {
+            if (action === 'forwardrejection') return describe('Forward this rejection to the Sourcing Officer?', 'The officer will be notified and the tender will close so a replacement can be prepared. This cannot be undone from this page.', 'Forward rejection', true);
             if (action === 'forward') return describe('Refer to the CEO & Chiefs?', 'The report, chosen offer and referral reason will be sent to the CEO & Chiefs for its decision.', 'Forward to committee');
             if (action === 'decide') {
                 const choice = value(form, 'Decision', button);

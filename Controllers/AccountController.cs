@@ -2,6 +2,8 @@ using SourcingTenderManagement.Services.Reports.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Core.Infrastructure;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using SourcingTenderManagement.Data;
 using SourcingTenderManagement.Models;
@@ -358,7 +360,10 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
         Response.Cookies.Delete(SourcingTenderManagement.Services.FaceEnrollment.FaceSetupFlow.CookieName,
             SourcingTenderManagement.Services.FaceEnrollment.FaceSetupFlow.CookieOptions(Request));
         if (SafeReturnUrl(returnUrl) is { } destination)
-            return RedirectToAction(nameof(Login), new { returnUrl = destination });
+            // Registration is a public page, so it does not need a sign-in first.
+            return destination == Url.Action(nameof(Register))
+                ? LocalRedirect(destination)
+                : RedirectToAction(nameof(Login), new { returnUrl = destination });
         return RedirectToAction("Index", "Home");
     }
 
@@ -366,10 +371,11 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     public IActionResult Register() => View(new RegisterViewModel());
 
     // POST /Account/Register: Register. Runs when its form or button is submitted.
-    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(30_000_000)]
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(30_000_000), RedirectSignedInOnStaleForm]
     public async Task<IActionResult> Register(RegisterViewModel model, List<IFormFile>? officialDocuments)
     {
-        if (User.Identity?.IsAuthenticated == true) return BadRequest("Sign out before registering a supplier.");
+        // The page explains that the current account must sign out first.
+        if (User.Identity?.IsAuthenticated == true) return RedirectToAction(nameof(Register));
         // Trim and collapse spaces first so the duplicate check and saved values are consistent.
         model.Normalize();
         if (model.PhoneNumber.Count(char.IsDigit) is < 7 or > 15)
@@ -473,5 +479,19 @@ public class AccountController(UserManager<ApplicationUser> users, SignInManager
     {
         Response.StatusCode = 403;
         return View(model: SafeReturnUrl(returnUrl));
+    }
+
+    // A form opened while signed out fails the anti-forgery check if someone signs in before it is sent
+    // (for example in another tab). Show the registration page again instead of a blank error.
+    private sealed class RedirectSignedInOnStaleFormAttribute : Attribute, IAlwaysRunResultFilter
+    {
+        public void OnResultExecuting(ResultExecutingContext context)
+        {
+            if (context.Result is IAntiforgeryValidationFailedResult
+                && context.HttpContext.User.Identity?.IsAuthenticated == true)
+                context.Result = new RedirectToActionResult(nameof(Register), "Account", null);
+        }
+
+        public void OnResultExecuted(ResultExecutedContext context) { }
     }
 }

@@ -4,9 +4,10 @@
     ViewData["Title"] = "Supplier Registration";
     ViewData["HideWorkspaceSidebar"] = true;
     var hasErrors = !ViewData.ModelState.IsValid;
+    var signedIn = User.Identity?.IsAuthenticated == true;
 }
 
-@if (!hasErrors)
+@if (!hasErrors && !signedIn)
 {
     <div class="cap-intro" aria-hidden="true" data-cap-intro>
         <div class="cap-stage">
@@ -31,6 +32,25 @@
         <a class="registration-back" asp-controller="Home" asp-action="Index"><span aria-hidden="true">←</span> Back to Tiryaq</a>
         <div class="registration-reveal">
             <div class="registration-form-card">
+                @if (signedIn)
+                {
+                    <header class="form-heading">
+                        <span class="form-step">SUPPLIER ONBOARDING</span>
+                        <h1 id="registration-title">Sign out to register a supplier</h1>
+                        <p>You are signed in as <strong>@User.Identity!.Name</strong>. A new supplier application can only be sent while signed out.</p>
+                    </header>
+                    <form asp-controller="Account" asp-action="Logout" asp-route-returnUrl="@Url.Action("Register", "Account")" method="post">
+                        <div class="registration-submit-row">
+                            <span>This signs you out in every tab of this browser.</span>
+                            <div class="registration-navigation">
+                                <button class="btn btn-primary registration-submit" type="submit">Sign out and register <span aria-hidden="true">→</span></button>
+                            </div>
+                        </div>
+                    </form>
+                    <p class="registration-login-note"><a asp-controller="Account" asp-action="GoToDashboard">Back to my dashboard</a></p>
+                }
+                else
+                {
                 <header class="form-heading">
                     <span class="form-step">SUPPLIER ONBOARDING</span>
                     <h1 id="registration-title">Create your supplier profile</h1>
@@ -153,6 +173,7 @@
                     </div>
                 </form>
                 <p class="registration-login-note">Already registered? <a asp-controller="Account" asp-action="Login">Sign in to your account</a></p>
+                }
             </div>
         </div>
     </div>

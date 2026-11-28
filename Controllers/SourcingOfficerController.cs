@@ -397,6 +397,7 @@ public partial class SourcingOfficerController(ApplicationDbContext db) : Contro
                 Status = "Pending",
                 SentAt = DateTime.UtcNow });
         db.Tenders.Add(createdTender);
+        await NotifyInvitedSuppliers(selectedSuppliers, createdTender);
 
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
@@ -468,8 +469,10 @@ public partial class SourcingOfficerController(ApplicationDbContext db) : Contro
             return RedirectToAction(nameof(Offers), new { tenderId = id });
         }
         tender.Status = "Published";
-        foreach (var supplier in suppliers.Where(s => !tender.Invitations.Any(i => i.SupplierProfileId == s)))
+        var newSuppliers = suppliers.Where(s => !tender.Invitations.Any(i => i.SupplierProfileId == s)).ToList();
+        foreach (var supplier in newSuppliers)
             tender.Invitations.Add(new Invitation { SupplierProfileId = supplier, InvitedByUserId = userId!, Status = "Pending", SentAt = DateTime.UtcNow });
+        await NotifyInvitedSuppliers(newSuppliers, tender);
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         TempData["TenderSuccess"] = "Suppliers invited. Submitted offers will appear below.";
@@ -530,6 +533,24 @@ public partial class SourcingOfficerController(ApplicationDbContext db) : Contro
         var approved = db.SupplierProfiles.Where(s => s.Status == "Approved");
         return category == null ? approved : approved.Where(s =>
             EF.Functions.Collate(s.Category!, "Latin1_General_100_CI_AS") == category);
+    }
+
+    // Tells each invited supplier's user about the tender. Saved together with the invitations by the caller's SaveChanges.
+    private async Task NotifyInvitedSuppliers(IEnumerable<int> supplierProfileIds, Tender tender)
+    {
+        var ids = supplierProfileIds.ToList();
+        var userIds = await db.SupplierProfiles.AsNoTracking()
+            .Where(s => ids.Contains(s.SupplierProfileId)).Select(s => s.UserId).ToListAsync();
+        foreach (var supplierUserId in userIds)
+            db.Notifications.Add(new Notification
+            {
+                UserId = supplierUserId,
+                Title = "New tender invitation",
+                Message = $"You have been invited to submit an offer for \"{tender.Title}\". Deadline: {tender.ClosesAt:yyyy-MM-dd HH:mm} UTC.",
+                RelativeUrl = "/Supplier/Invitations",
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
+            });
     }
 
     // GET /SourcingOfficer/Invitations: Shows the "Supplier Invitations" page.
@@ -609,6 +630,7 @@ public partial class SourcingOfficerController(ApplicationDbContext db) : Contro
             return RedirectToAction(nameof(Invitations), new { tenderId });
         }
         db.Invitations.AddRange(invitations);
+        await NotifyInvitedSuppliers(invitations.Select(i => i.SupplierProfileId), tender);
         try
         {
             await db.SaveChangesAsync();
@@ -637,7 +659,9 @@ public partial class SourcingOfficerController(ApplicationDbContext db) : Contro
             var bid = await db.Bids.AsNoTracking().SingleOrDefaultAsync(b => b.BidId == id && b.SubmittedAt != null
                 && db.Tenders.Any(t => t.TenderId == b.TenderId && t.CreatedByUserId == userId));
             if (bid == null) return NotFound();
-            tenderId = bid.TenderId;
+            // A chosen tender wins over an offer id left in the address from the previous tender.
+            if (tenderId.HasValue && tenderId != bid.TenderId) id = null;
+            else tenderId = bid.TenderId;
         }
         tenderId ??= tenders.FirstOrDefault()?.TenderId;
         if (tenderId.HasValue && !tenders.Any(t => t.TenderId == tenderId)) return NotFound();

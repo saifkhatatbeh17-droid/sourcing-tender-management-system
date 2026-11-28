@@ -11,11 +11,23 @@
     };
     var rejections = (IReadOnlyList<SourcingTenderManagement.Models.Entities.Tender>)ViewBag.RejectedTenders;
     var editRequests = ViewBag.TopEditRequests as IReadOnlyList<SourcingTenderManagement.Models.Entities.Tender> ?? [];
-    var editRequesters = ViewBag.TopEditRequesters as List<ManagerRequester> ?? new List<ManagerRequester>();
-    var totalTopReturns = rejections.Count + editRequests.Count;
+    var returnsCount = rejections.Count + editRequests.Count;
+    var returnsToAct = editRequests.Count(t => t.Status == "AwaitingManagerReview" && t.TopEditState is "WithManager" or "OfficerAnswered")
+        + rejections.Count(t => t.Status == "AwaitingManagerReview" && !t.RejectionForwardedAt.HasValue);
     var message = TempData["ManagerMessage"] as string;
     var requestedId = ViewContext.RouteData.Values["id"]?.ToString() ?? Context.Request.Query["id"].ToString();
     var openSubmission = report != null && requestedId == report.EvaluationReportId.ToString() && ViewBag.OpenRejections != true;
+    // The tab that opens first: what the link asked for, otherwise the first list with work in it.
+    var activeTab = ViewBag.OpenRejections == true ? "manager-rejections"
+        : openSubmission ? (report!.Status == "ManagerApproved" ? "ready-to-forward" : "awaiting-review")
+        : reviewQueue.Count > 0 ? "awaiting-review"
+        : referralQueue.Count > 0 ? "ready-to-forward"
+        : returnsCount > 0 ? "manager-rejections" : "awaiting-review";
+    var tabs = new[] {
+        (Id: "awaiting-review", Title: "Needs your review", Hint: "Read the findings and record a decision", Count: reviewQueue.Count),
+        (Id: "ready-to-forward", Title: "Ready to forward", Hint: "Send approved cases to the CEO & Chiefs", Count: referralQueue.Count),
+        (Id: "manager-rejections", Title: "Returned by CEO & Chiefs", Hint: returnsToAct > 0 ? $"{returnsToAct} waiting for your action" : "Edit requests and rejections", Count: returnsCount)
+    };
 }
 
 @section Styles {
@@ -24,124 +36,64 @@
 
 <div class="manager-shell manager-refresh mr-submissions-page">
     <header class="workspace-heading mr-page-heading">
-        <div class="mr-heading-copy"><h1>Officer Submissions</h1><p>Review recommendations from the Evaluation Committee and forward approved cases to the CEO & Chiefs.</p></div>
-        @if (totalTopReturns > 0)
-        {
-        <div class="mr-actions mr-heading-actions">
-            <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#manager-rejections">CEO &amp; Chiefs rejections &amp; edits <span class="mr-count">@totalTopReturns</span></button>
-        </div>
-        }
+        <div class="mr-heading-copy"><h1>Officer Submissions</h1><p>Review committee recommendations and forward approved cases to the CEO & Chiefs.</p></div>
+        <div class="mr-actions mr-heading-actions"><a class="btn btn-outline-primary" asp-action="Reports">Decision history</a></div>
     </header>
     @if (message != null && !openSubmission)
     {
         <div data-flash-message class="alert alert-info" role="status">@message</div>
     }
-    @if (editRequests.Count > 0)
-    {
-        <section class="workspace-section mb-3" aria-label="CEO &amp; Chiefs edit requests">
-            <h2 class="fs-5 mb-2">CEO &amp; Chiefs Edit Requests (@editRequests.Count)</h2>
-            @foreach (var editTender in editRequests)
-            {
-                string requesterName = "CEO & Chiefs Member";
-                foreach (var requester in editRequesters)
-                {
-                    if (requester.UserId == editTender.TopEditRequestedByUserId)
-                    {
-                        requesterName = requester.FullName;
-                        break;
-                    }
-                }
-                var nomBid = editTender.EvaluationReport?.Bid;
-                var nomTotal = nomBid != null ? nomBid.BidItems.Sum(x => x.Quantity * x.UnitPrice) + nomBid.TaxAmount + nomBid.AdditionalCosts : (decimal?)null;
-                <div class="border rounded p-3 mb-3">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <div>
-                            <span class="mr-reference">Tender #@editTender.TenderId</span>
-                            <h3 class="fs-6 mb-0">@editTender.Title</h3>
-                        </div>
-                        <span class="badge @(editTender.TopEditState == "WithOfficer" ? "text-bg-secondary" : editTender.TopEditState == "OfficerAnswered" ? "text-bg-success" : "text-bg-warning")">
-                            @(editTender.TopEditState == "WithOfficer" ? "With Sourcing Officer" : editTender.TopEditState == "OfficerAnswered" ? "Officer Responded · Ready for Your Action" : "Awaiting Your Answer or Push to Officer")
-                        </span>
-                    </div>
-                    <p class="small text-secondary mb-1">Requested by <strong>@requesterName</strong> @(editTender.TopEditRequestedAt.HasValue ? $"· {editTender.TopEditRequestedAt.Value:dd MMM yyyy · HH:mm} UTC" : "")</p>
-                    <p class="mb-2"><strong>CEO &amp; Chiefs edit request:</strong> @editTender.TopEditRequestNotes</p>
-                    @if (nomBid != null)
-                    {
-                        <p class="small mb-2"><strong>Current nominated offer:</strong> #@nomBid.BidId · @nomBid.Invitation.SupplierProfile.CompanyName (@(nomTotal?.ToString("N2")) @nomBid.Currency)</p>
-                    }
-                    @if (!string.IsNullOrWhiteSpace(editTender.TopEditOfficerNotes))
-                    {
-                        <div class="alert alert-secondary py-2 px-3 mb-2">
-                            <strong>Sourcing Officer response @(editTender.TopEditOfficerRespondedAt.HasValue ? $"({editTender.TopEditOfficerRespondedAt.Value:yyyy-MM-dd HH:mm} UTC)" : ""):</strong>
-                            <div class="text-break">@editTender.TopEditOfficerNotes</div>
-                        </div>
-                    }
-                    @if (editTender.Status == "AwaitingManagerReview" && editTender.TopEditState is "WithManager" or "OfficerAnswered")
-                    {
-                        <div class="row g-3 mt-1">
-                            <div class="col-md-6">
-                                <form asp-action="AnswerTopEditRequest" method="post" class="border rounded p-3 h-100">
-                                    <input type="hidden" name="id" value="@editTender.TenderId" />
-                                    <label class="form-label fw-semibold" for="mgr-answer-@editTender.TenderId">Option 1: Answer &amp; return to CEO &amp; Chiefs</label>
-                                    <textarea id="mgr-answer-@editTender.TenderId" name="answerNotes" class="form-control mb-2" rows="2" required maxlength="4000" placeholder="Write your answer (or confirm the Officer's updated offer/answer) to reopen CEO &amp; Chiefs voting…"></textarea>
-                                    <button type="submit" class="btn btn-primary btn-sm">Answer &amp; send to CEO &amp; Chiefs</button>
-                                </form>
-                            </div>
-                            <div class="col-md-6">
-                                <form asp-action="PushTopEditToOfficer" method="post" class="border rounded p-3 h-100">
-                                    <input type="hidden" name="id" value="@editTender.TenderId" />
-                                    <label class="form-label fw-semibold" for="mgr-push-@editTender.TenderId">Option 2: Push back to Sourcing Officer</label>
-                                    <textarea id="mgr-push-@editTender.TenderId" name="managerNotes" class="form-control mb-2" rows="2" required maxlength="4000" placeholder="Ask the Sourcing Officer to answer or select another compliant offer…"></textarea>
-                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Push back to Sourcing Officer</button>
-                                </form>
-                            </div>
-                        </div>
-                    }
-                    else if (editTender.TopEditState == "WithOfficer")
-                    {
-                        <p class="small text-muted mb-0">Currently with the Sourcing Officer to answer or choose an alternative offer. Notes sent: @editTender.TopEditManagerNotes</p>
-                    }
-                </div>
-            }
-        </section>
-    }
 
-    <div class="mr-review-layout">
-        @if (Model.Reports.Count > 0)
+    <div class="mr-tabs" role="tablist" aria-label="Submission lists">
+        @foreach (var tab in tabs)
         {
-        <nav class="workspace-section mr-queue" aria-labelledby="mr-queue-title">
-            <h2 id="mr-queue-title">Review queue</h2>
-            <div class="mr-list-search"><label for="manager-queue-search">Find a submission</label><input id="manager-queue-search" type="search" class="form-control" placeholder="Search tender title or number" data-manager-search=".mr-queue li" /><p class="form-text" data-manager-search-status role="status" hidden></p></div>
-            @foreach (var queue in queues.Where(queue => queue.Items.Count > 0))
-            {
-                <section id="@queue.Id" class="mr-queue-group">
-                    <h3>@queue.Title <span class="mr-count">@queue.Items.Count</span></h3>
-                        <ul class="list-unstyled mb-0">
-                        @foreach (var item in queue.Items)
-                        {
-                            <li>
-                                <a class="mr-queue-link" asp-action="Submissions" asp-route-id="@item.EvaluationReportId" asp-fragment="submission-detail"
-                                   aria-haspopup="dialog" data-current-submission="@(item == report ? "true" : null)">
-                                    <span><strong>@item.Tender.Title</strong><small>Tender #@item.TenderId</small></span>
-                                    <span class="mr-queue-cta">View submission <span aria-hidden="true">→</span></span>
-                                </a>
-                            </li>
-                        }
-                        </ul>
-                </section>
-            }
-        </nav>
+            var current = tab.Id == activeTab;
+            <button type="button" role="tab" id="@(tab.Id)-tab" class="mr-tab @(current ? "active" : null)" data-bs-toggle="tab" data-bs-target="#@tab.Id"
+                    aria-controls="@tab.Id" aria-selected="@(current ? "true" : "false")" data-attention="@(tab.Id == "manager-rejections" && returnsToAct > 0 ? "true" : null)">
+                <span class="mr-tab-count">@tab.Count</span>
+                <span><strong>@tab.Title</strong><small>@tab.Hint</small></span>
+            </button>
         }
-        @if (report is null)
+    </div>
+
+    <div class="tab-content mr-review-layout">
+        @foreach (var queue in queues)
         {
-            <section class="workspace-section mr-empty" aria-labelledby="mr-no-submissions">
-                <span aria-hidden="true">✓</span>
-                <h2 id="mr-no-submissions">You’re caught up</h2>
-                <p>New recommendations will appear when they’re ready for your review. You can find recorded decisions in Reports.</p>
-                <a class="btn btn-outline-primary" asp-action="Reports">View decision history</a>
+            <section id="@queue.Id" class="tab-pane workspace-section mr-queue @(queue.Id == activeTab ? "show active" : null)" role="tabpanel" aria-labelledby="@(queue.Id)-tab" data-manager-search-scope>
+                @if (queue.Items.Count == 0)
+                {
+                    <div class="mr-empty">
+                        <span aria-hidden="true">✓</span>
+                        <h2>You’re caught up</h2>
+                        <p>@(queue.Id == "awaiting-review" ? "New recommendations will appear here when they’re ready for your review." : "Recommendations you approve will appear here until you forward them.")</p>
+                    </div>
+                }
+                else
+                {
+                    if (queue.Items.Count > 5)
+                    {
+                        <div class="mr-list-search"><label class="visually-hidden" for="search-@queue.Id">Find a submission</label><input id="search-@queue.Id" type="search" class="form-control" placeholder="Search tender title or number" data-manager-search="li" /><p class="form-text" data-manager-search-status role="status" hidden></p></div>
+                    }
+                    <ul class="list-unstyled mb-0">
+                    @foreach (var item in queue.Items)
+                    {
+                        <li>
+                            <a class="mr-queue-link" asp-action="Submissions" asp-route-id="@item.EvaluationReportId" asp-fragment="submission-detail"
+                               aria-haspopup="dialog" data-current-submission="@(item == report ? "true" : null)">
+                                <span><strong>@item.Tender.Title</strong><small>Tender #@item.TenderId@(item.SubmittedAt.HasValue ? $" · Submitted {item.SubmittedAt.Value:dd MMM yyyy}" : "")</small></span>
+                                <span class="mr-queue-cta">@(queue.Id == "ready-to-forward" ? "Open & forward" : "Review & decide") <span aria-hidden="true">→</span></span>
+                            </a>
+                        </li>
+                    }
+                    </ul>
+                }
             </section>
         }
-        else
+        <section id="manager-rejections" class="tab-pane @(activeTab == "manager-rejections" ? "show active" : null)" role="tabpanel" aria-labelledby="manager-rejections-tab">
+            <partial name="_Rejections" model="@rejections" />
+        </section>
+
+        @if (report != null)
         {
             var recommendedOffer = Model.Offers.FirstOrDefault(offer => offer.BidId == report.RecommendedBidId);
             var latestOffers = Model.Offers.OrderByDescending(offer => offer.SubmittedAt).ThenByDescending(offer => offer.BidId).ToList();
@@ -383,13 +335,15 @@
         }
     </div>
 </div>
-<partial name="_Rejections" model="@rejections" />
 @section Scripts {
-    @if (ViewBag.OpenRejections == true)
-    { <script>document.addEventListener('DOMContentLoaded', () => bootstrap.Modal.getOrCreateInstance(document.getElementById('manager-rejections')).show());</script> }
     <script src="~/js/sourcing-manager-workspace.js" asp-append-version="true"></script>
     <script src="~/js/manager-referral.js" asp-append-version="true"></script>
     <script>
+        // Links such as #ready-to-forward (from the dashboard) open that tab.
+        (() => {
+            const tab = location.hash ? document.getElementById(`${location.hash.slice(1)}-tab`) : null;
+            if (tab?.matches('.mr-tab')) bootstrap.Tab.getOrCreateInstance(tab).show();
+        })();
         (() => {
             const submission = document.getElementById('submission-detail');
             if (!submission) return;

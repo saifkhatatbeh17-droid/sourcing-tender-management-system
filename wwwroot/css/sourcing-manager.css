@@ -121,16 +121,6 @@ html[data-theme="dark"] body:has(.manager-refresh) { background:#101817; --color
 .manager-shell .mr-actions .btn,
 .manager-shell .dashboard-cta { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .manager-shell :is(.btn-outline-primary, .btn-outline-secondary),
-.mr-rejections-modal .btn-outline-secondary {
-    --bs-btn-color: var(--color-link);
-    --bs-btn-border-color: var(--color-border);
-    --bs-btn-hover-color: var(--color-text);
-    --bs-btn-hover-bg: var(--color-selection);
-    --bs-btn-hover-border-color: var(--color-link);
-    --bs-btn-active-color: var(--color-text);
-    --bs-btn-active-bg: var(--color-selection);
-    --bs-btn-active-border-color: var(--color-link);
-}
 .manager-shell .dashboard-heading .mr-actions { flex: 0 1 auto; }
 .manager-shell .mr-metric-action { margin-top: auto; padding-top: 16px; width: 100%; }
 .manager-shell .mr-metric-action .btn {
@@ -148,30 +138,6 @@ html[data-theme="dark"] body:has(.manager-refresh) { background:#101817; --color
 .manager-shell .mr-priority-metric { border-color: var(--pharma-primary); border-top-width: 3px; }
 
 .mr-review-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(16px, 2vw, 26px); align-items: start; }
-.mr-submissions-page .mr-review-layout > .workspace-section { min-width: 0; margin-bottom: 0; }
-.mr-submissions-page .mr-queue { padding: clamp(14px, 2vw, 22px); }
-.mr-queue > h2 { margin: 0 0 16px; font-size: 1.125rem; }
-.mr-queue-group h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0 0 8px; font-size: .875rem; font-weight: 600; }
-.mr-queue-group + .mr-queue-group { border-top: 1px solid var(--color-border); margin-top: 16px; padding-top: 16px; }
-.mr-queue-group ul { display: grid; gap: 6px; }
-.mr-queue-link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    min-height: 52px;
-    padding: 10px 12px;
-    color: var(--color-text);
-    text-decoration: none;
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-}
-.mr-queue-link > span:first-child { display: grid; min-width: 0; gap: 2px; }
-.mr-queue-link small { display: block; color: var(--color-text-secondary); }
-.mr-queue-link strong { overflow-wrap: anywhere; font-weight: 600; }
-.mr-queue-link:hover { background: var(--color-selection); color: var(--color-text); }
-.mr-queue-link:focus-visible { outline: 2px solid var(--color-link); outline-offset: 2px; }
-.mr-queue-cta { color: var(--color-link); font-weight: 600; font-size: .875rem; text-align: end; }
 .mr-submissions-page .mr-facts { margin: 0; }
 .mr-submissions-page .mr-facts > div:first-child { background: var(--color-selection); }
 .mr-submissions-page .mr-evidence-heading { margin-bottom: 12px; }
@@ -182,8 +148,7 @@ html[data-theme="dark"] body:has(.manager-refresh) { background:#101817; --color
 .mr-offer-comparison .mr-status { display: table; }
 .mr-offer-comparison td:nth-child(2) { white-space: nowrap; }
 
-.manager-shell :is(.mr-queue-group, .mr-submission, .mr-conversation-content) { scroll-margin-top: 24px; }
-.manager-shell .mr-queue-group:target { outline: 2px solid var(--color-link); outline-offset: 4px; }
+.manager-shell :is(.mr-submission, .mr-conversation-content) { scroll-margin-top: 24px; }
 
 .mr-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
 .mr-facts > div { min-width: 0; padding: 12px; border-radius: 10px; background: var(--color-surface-alt); }
@@ -293,10 +258,6 @@ html[data-theme="dark"] body:has(.manager-refresh) { background:#101817; --color
 .mr-status:is([data-state="Rejected"], [data-state="NonCompliant"]) {
     background: var(--pharma-danger-surface); color: var(--pharma-danger-text);
 }
-.mr-rejections-modal .modal-content { color: var(--color-text); background: var(--color-surface); border-color: var(--color-border); }
-.mr-rejection-record { padding: 16px; margin-bottom: 12px; border: 1px solid var(--color-border); border-radius: 12px; }
-.mr-rejection-record h3 { font-size: 1.0625rem; overflow-wrap: anywhere; }
-.mr-rejection-notes { white-space: pre-wrap; }
 .manager-shell .mr-results-heading { margin-bottom: 14px; }
 .manager-shell .mr-results-heading h2 { margin: 0; }
 .mr-thread-actions:empty { display: none; }
@@ -364,9 +325,50 @@ html[data-theme="dark"] body:has(.manager-refresh) { background:#101817; --color
     .manager-refresh .mr-filters .input-group > input { flex-basis:100%; border-radius:10px; margin-bottom:8px; }
     .manager-refresh .mr-filters [data-voice-search-language] { max-width:none; flex:1; }
 }
-@media(prefers-reduced-motion:reduce) { .manager-shell *, .mr-rejections-modal * { scroll-behavior:auto !important; transition:none !important; } }
+@media(prefers-reduced-motion:reduce) { .manager-shell * { scroll-behavior:auto !important; transition:none !important; } }
 /* Destructive choices remain legible on both light and dark review surfaces. */
 .manager-refresh .btn-outline-danger { color:#a13630;border-color:#c48580;background:transparent; }
 .manager-refresh .btn-outline-danger:hover { color:#842b26;border-color:#a13630;background:#fff0ee; }
 html[data-theme="dark"] .manager-refresh .btn-outline-danger { color:#ffb4ac;border-color:#b47771;background:transparent; }
 html[data-theme="dark"] .manager-refresh .btn-outline-danger:hover { color:#ffd5d0;background:#492d2b;border-color:#ffb4ac; }
+
+/* Officer Submissions: three work lists as tabs, one list on screen at a time. */
+.mr-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.mr-tab { display:flex; align-items:center; gap:14px; min-width:0; padding:14px 16px; text-align:start; color:var(--color-text); background:var(--color-surface); border:1px solid var(--color-border); border-radius:14px; }
+.mr-tab:hover { border-color:var(--color-link); }
+.mr-tab.active { background:var(--color-selection); border-color:var(--color-link); box-shadow:inset 0 -3px 0 var(--color-link); }
+.mr-tab strong { display:block; font-size:.95rem; font-weight:650; }
+.mr-tab small { display:block; font-size:.78rem; color:var(--color-text-secondary); line-height:1.45; }
+.mr-tab-count { flex:none; min-width:2.2ch; font-size:1.75rem; font-weight:700; line-height:1; text-align:center; font-variant-numeric:tabular-nums; color:var(--color-link); }
+.mr-tab[data-attention] small { color:var(--pharma-warning-text); font-weight:600; }
+.mr-submissions-page .mr-queue { min-width:0; margin:0; padding:clamp(12px,2vw,18px); }
+.mr-queue ul { display:grid; gap:10px; }
+.mr-queue-link { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px; padding:14px 16px; color:var(--color-text); text-decoration:none; border:1px solid var(--color-border); border-radius:12px; }
+.mr-queue-link > span:first-child { display:grid; flex:1 1 260px; min-width:0; gap:2px; }
+.mr-queue-link strong { overflow-wrap:anywhere; font-size:1rem; font-weight:600; }
+.mr-queue-link small { color:var(--color-text-secondary); }
+.mr-queue-link:hover { background:var(--color-selection); color:var(--color-text); border-color:var(--color-link); }
+.mr-queue-link:focus-visible { outline:2px solid var(--color-link); outline-offset:2px; }
+.mr-queue-cta { padding:9px 16px; border-radius:10px; font-size:.875rem; font-weight:650; color:#fff; background:var(--pharma-primary); }
+html[data-theme="dark"] .mr-queue-cta { color:#10201e; background:var(--color-link); }
+
+.mr-returns { display:grid; gap:12px; }
+.mr-return { min-width:0; padding:16px 18px; background:var(--color-surface); border:1px solid var(--color-border); border-radius:14px; }
+.mr-return[data-actionable] { border-inline-start:4px solid var(--pharma-warning-text); }
+.mr-return > header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px 16px; }
+.mr-return h2 { margin:0; font-size:1rem; overflow-wrap:anywhere; }
+.mr-return .mr-reference { margin:2px 0 0; }
+.mr-return p { margin:10px 0 0; overflow-wrap:anywhere; }
+.mr-return-note { white-space:pre-wrap; }
+.mr-return-reply { padding:10px 12px; border-radius:10px; background:var(--color-selection); }
+.mr-responses { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+.mr-responses > details[open] { flex:1 0 100%; order:1; }
+.mr-responses summary { display:inline-flex; align-items:center; min-height:44px; padding:8px 16px; cursor:pointer; font-weight:600; color:var(--color-link); border:1px solid var(--color-border); border-radius:12px; list-style:none; }
+.mr-responses summary::-webkit-details-marker { display:none; }
+.mr-responses > details:first-child summary { color:#fff; background:var(--pharma-primary); border-color:var(--pharma-primary); }
+html[data-theme="dark"] .mr-responses > details:first-child summary { color:#10201e; background:var(--color-link); border-color:var(--color-link); }
+.mr-responses details[open] summary { outline:2px solid var(--color-link); outline-offset:2px; }
+.mr-responses form { display:grid; justify-items:start; gap:10px; margin-top:12px; }
+.mr-responses textarea { width:100%; }
+@media(max-width:800px) { .mr-tabs { grid-template-columns:minmax(0,1fr); gap:8px; }.mr-tab { padding:10px 14px; } }
+

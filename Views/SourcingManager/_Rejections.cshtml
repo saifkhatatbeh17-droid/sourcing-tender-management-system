@@ -3,68 +3,91 @@
 @{
     var editRequests = ViewBag.TopEditRequests as IReadOnlyList<SourcingTenderManagement.Models.Entities.Tender> ?? [];
     var editRequesters = ViewBag.TopEditRequesters as List<ManagerRequester> ?? new List<ManagerRequester>();
+    bool CanAnswer(SourcingTenderManagement.Models.Entities.Tender t) => t.Status == "AwaitingManagerReview" && t.TopEditState is "WithManager" or "OfficerAnswered";
 }
-<div class="modal fade mr-rejections-modal" id="manager-rejections" tabindex="-1" aria-labelledby="manager-rejections-title" aria-hidden="true">
-<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
-<div class="modal-header"><h2 id="manager-rejections-title" class="modal-title fs-5">CEO &amp; Chiefs rejections &amp; edit requests</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-<div class="modal-body">
-@if (Model.Count == 0 && editRequests.Count == 0) { <p>No committee rejections or edit requests assigned to you.</p> }
-
-@foreach (var editTender in editRequests)
+<div class="mr-returns">
+@if (Context.Request.Query.ContainsKey("rejectedTenderId"))
 {
-    string requesterName = "CEO & Chiefs Member";
-    foreach (var requester in editRequesters)
-    {
-        if (requester.UserId == editTender.TopEditRequestedByUserId)
+    <p class="mb-0">Showing one tender. <a asp-action="Submissions" asp-route-showRejections="true">Show all returns</a></p>
+}
+@if (Model.Count == 0 && editRequests.Count == 0)
+{
+    <div class="workspace-section mr-empty"><span aria-hidden="true">✓</span><h2>Nothing returned</h2><p>No rejections or edit requests from the CEO &amp; Chiefs are assigned to you.</p></div>
+}
+@* Edit requests waiting for the manager come first. *@
+@foreach (var editTender in editRequests.OrderByDescending(CanAnswer))
+{
+    var requesterName = editRequesters.FirstOrDefault(r => r.UserId == editTender.TopEditRequestedByUserId)?.FullName ?? "CEO & Chiefs Member";
+    var offer = editTender.EvaluationReport?.Bid;
+    var total = offer != null ? offer.BidItems.Sum(x => x.Quantity * x.UnitPrice) + offer.TaxAmount + offer.AdditionalCosts : (decimal?)null;
+    var canAnswer = CanAnswer(editTender);
+    <article class="mr-return" data-actionable="@(canAnswer ? "true" : null)">
+        <header>
+            <div>
+                <h2>@editTender.Title</h2>
+                <span class="mr-reference">Tender #@editTender.TenderId · Edit requested by @requesterName@(editTender.TopEditRequestedAt.HasValue ? $" · {editTender.TopEditRequestedAt.Value:dd MMM yyyy · HH:mm} UTC" : "")</span>
+            </div>
+            <span class="mr-status" data-state="@(canAnswer ? "Pending" : null)">@(editTender.TopEditState == "WithOfficer" ? "With Sourcing Officer" : editTender.TopEditState == "OfficerAnswered" ? "Officer replied · your turn" : "Your turn")</span>
+        </header>
+        <p class="mr-return-note">@editTender.TopEditRequestNotes</p>
+        @if (offer != null)
         {
-            requesterName = requester.FullName;
-            break;
+            <p class="mr-muted">Nominated offer: #@offer.BidId · @offer.Invitation.SupplierProfile.CompanyName (@total?.ToString("N2") @offer.Currency)</p>
         }
-    }
-    <section class="mr-rejection-record mb-3">
-        <span class="mr-reference">Tender #@editTender.TenderId · Edit Requested</span>
-        <h3>@editTender.Title</h3>
-        <p class="mr-muted">Edit requested by <strong>@requesterName</strong> @(editTender.TopEditRequestedAt.HasValue ? $"· {editTender.TopEditRequestedAt.Value:dd MMM yyyy · HH:mm} UTC" : "")</p>
-        <p class="text-break mr-rejection-notes">@editTender.TopEditRequestNotes</p>
         @if (!string.IsNullOrWhiteSpace(editTender.TopEditOfficerNotes))
         {
-            <p class="text-break"><strong>Sourcing Officer update:</strong> @editTender.TopEditOfficerNotes</p>
+            <p class="mr-return-reply"><strong>Sourcing Officer response@(editTender.TopEditOfficerRespondedAt.HasValue ? $" ({editTender.TopEditOfficerRespondedAt.Value:dd MMM yyyy · HH:mm} UTC)" : ""):</strong> @editTender.TopEditOfficerNotes</p>
         }
-        @if (editTender.Status == "AwaitingManagerReview" && editTender.TopEditState is "WithManager" or "OfficerAnswered")
+        @if (canAnswer)
         {
-            <form asp-action="AnswerTopEditRequest" method="post" class="mb-2">
-                <input name="id" value="@editTender.TenderId" type="hidden" />
-                <label class="form-label" for="modal-mgr-answer-@editTender.TenderId">Answer &amp; return to CEO &amp; Chiefs</label>
-                <textarea id="modal-mgr-answer-@editTender.TenderId" name="answerNotes" class="form-control mb-2" rows="2" required maxlength="4000"></textarea>
-                <button class="btn btn-primary btn-sm">Answer &amp; send to CEO &amp; Chiefs</button>
-            </form>
-            <form asp-action="PushTopEditToOfficer" method="post">
-                <input name="id" value="@editTender.TenderId" type="hidden" />
-                <label class="form-label" for="modal-mgr-push-@editTender.TenderId">Or push back to Sourcing Officer</label>
-                <textarea id="modal-mgr-push-@editTender.TenderId" name="managerNotes" class="form-control mb-2" rows="2" required maxlength="4000"></textarea>
-                <button class="btn btn-outline-secondary btn-sm">Push back to Sourcing Officer</button>
-            </form>
+            <div class="mr-responses">
+                <details name="respond-@editTender.TenderId">
+                    <summary>Answer the CEO &amp; Chiefs</summary>
+                    <form asp-action="AnswerTopEditRequest" method="post">
+                        <input type="hidden" name="id" value="@editTender.TenderId" />
+                        <label class="form-label mb-0" for="mgr-answer-@editTender.TenderId">Your answer (reopens CEO &amp; Chiefs voting)</label>
+                        <textarea id="mgr-answer-@editTender.TenderId" name="answerNotes" class="form-control" rows="3" required maxlength="4000"></textarea>
+                        <button type="submit" class="btn btn-primary">Answer &amp; send to CEO &amp; Chiefs</button>
+                    </form>
+                </details>
+                <details name="respond-@editTender.TenderId">
+                    <summary>Push back to Sourcing Officer</summary>
+                    <form asp-action="PushTopEditToOfficer" method="post">
+                        <input type="hidden" name="id" value="@editTender.TenderId" />
+                        <label class="form-label mb-0" for="mgr-push-@editTender.TenderId">Ask the officer to answer or select another compliant offer</label>
+                        <textarea id="mgr-push-@editTender.TenderId" name="managerNotes" class="form-control" rows="3" required maxlength="4000"></textarea>
+                        <button type="submit" class="btn btn-primary">Push back to Sourcing Officer</button>
+                    </form>
+                </details>
+            </div>
         }
         else if (editTender.TopEditState == "WithOfficer")
         {
-            <p class="mb-0">Pushed back to the Sourcing Officer to answer or select another offer.</p>
+            <p class="mr-muted">Waiting for the officer to answer or choose another offer. Your notes: @editTender.TopEditManagerNotes</p>
         }
-    </section>
+    </article>
 }
-
 @foreach (var tender in Model)
 {
     var rejection = tender.TenderApprovals.First(a => a.Stage == "Top" && a.Decision == "Rejected");
-    <section class="mr-rejection-record">
-        <span class="mr-reference">Tender #@tender.TenderId · Complete Rejection</span>
-        <h3>@tender.Title</h3>
-        <p class="mr-muted">Completely rejected by <strong>@rejection.User.FullName</strong> · @rejection.DecidedAt.ToString("dd MMM yyyy · HH:mm") UTC</p>
-        <p class="text-break mr-rejection-notes">@rejection.Notes</p>
+    var canForward = !tender.RejectionForwardedAt.HasValue && tender.Status == "AwaitingManagerReview";
+    <article class="mr-return" data-actionable="@(canForward ? "true" : null)">
+        <header>
+            <div>
+                <h2>@tender.Title</h2>
+                <span class="mr-reference">Tender #@tender.TenderId · Rejected by @rejection.User.FullName · @rejection.DecidedAt.ToString("dd MMM yyyy · HH:mm") UTC</span>
+            </div>
+            <span class="mr-status" data-state="Rejected">Complete rejection</span>
+        </header>
+        <p class="mr-return-note">@rejection.Notes</p>
         @if (tender.RejectionForwardedAt.HasValue)
-        { <p>Forwarded to the responsible officer on @tender.RejectionForwardedAt.Value.ToString("yyyy-MM-dd HH:mm") UTC.</p> }
-        else if (tender.Status == "AwaitingManagerReview")
-        { <form asp-action="ForwardRejection" method="post"><input name="id" value="@tender.TenderId" type="hidden" /><button class="btn btn-danger">Forward complete rejection to Sourcing Officer</button></form> }
-    </section>
+        {
+            <p class="mr-muted">Forwarded to the responsible officer on @tender.RejectionForwardedAt.Value.ToString("dd MMM yyyy · HH:mm") UTC.</p>
+        }
+        else if (canForward)
+        {
+            <form asp-action="ForwardRejection" method="post" class="mt-3"><input name="id" value="@tender.TenderId" type="hidden" /><button class="btn btn-danger">Forward complete rejection to Sourcing Officer</button></form>
+        }
+    </article>
 }
-
-</div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button></div></div></div></div>
+</div>

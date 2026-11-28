@@ -104,7 +104,7 @@ else
     @if (ViewBag.ForwardedRejection is TenderApproval rejection)
     {
         <section class="workspace-section" aria-label="Forwarded rejection"><h2>@(ViewBag.ReplacementTender is Tender ? "Replacement tender prepared" : tender.Status == "Cancelled" ? "Replacement declined" : "Replacement tender needed")</h2><p>Rejected by @rejection.User.FullName · @rejection.DecidedAt.ToString("dd MMM yyyy, HH:mm") UTC</p><p class="tw-preserve">@rejection.Notes</p>
-        @if (ViewBag.ReplacementTender is Tender replacement) { <a asp-action="Offers" asp-route-tenderId="@replacement.TenderId">View replacement tender #@replacement.TenderId →</a> }
+        @if (ViewBag.ReplacementTender is Tender replacement) { <a asp-action="Offers" asp-route-id="" asp-route-tenderId="@replacement.TenderId">View replacement tender #@replacement.TenderId →</a> }
         else if (tender.Status == "Closed")
         {
             <div class="d-flex flex-wrap gap-2">
